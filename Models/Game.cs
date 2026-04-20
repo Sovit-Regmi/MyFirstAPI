@@ -8,7 +8,7 @@ namespace MyFirstApi.Models;
 public class Game
 {
    
-    public int Id { get; set; }
+    public  Guid Id { get; set; }
     public required string Name { get; set; }
     public DateOnly ReleaseDate { get; set; }
 
@@ -17,5 +17,9 @@ public class Game
     public bool IsReleased {get; set;}
 
     public required string OwnerId { get; set; }
+
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+
 
 }

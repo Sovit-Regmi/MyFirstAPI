@@ -2,15 +2,18 @@ using System.ComponentModel.DataAnnotations;
 
 namespace MyFirstApi.Dtos;
 
-public class GameDto
+public class GameResponseDto
 {
-    public int Id { get; set; }
-    public required string Name { get; set; }
+    public Guid Id { get; set; }
+
+    public  required string Name { get; set; };
     public DateOnly ReleaseDate { get; set; }
     public decimal CostPrice { get; set; }
 
-    public required string OwnerId { get; set; }
-    }
+
+}
+
+
 
 public class CreateGameDto
 {
@@ -18,9 +21,8 @@ public class CreateGameDto
     [StringLength(100, ErrorMessage = "Name cannot be longer than 100 characters.")]
     
 
-    public string Name { get; set; } = string.Empty;
+    public  string Name { get; set; } = string.Empty;
 
-    [Required]
    
     public DateOnly ReleaseDate { get; set; }
 
@@ -36,7 +38,7 @@ public class UpdateGameDto
     public string Name { get; set; } = string.Empty;
 
 
-   [Required] public DateOnly ReleaseDate { get; set; }
+   public DateOnly ReleaseDate { get; set; }
 
   
     [Required]
@@ -51,6 +53,5 @@ public class PatchGameDto
 
     public DateOnly ?ReleaseDate { get; set; }
 
-    [Range(0, double.MaxValue, ErrorMessage = "CostPrice must be a positive value.")]
     public decimal ?CostPrice { get; set; }
 }
