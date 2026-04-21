@@ -58,7 +58,7 @@ namespace MyFirstApi.Services
             ThrowIfErrors(errors);
         }
 
-        private static void EnsureNameUnique(string name, int? existingId = null)
+        private static void EnsureNameUnique(string name, Guid? existingId = null)
         {
             if (GameStore.Games.Any(g => (!existingId.HasValue || g.Id != existingId.Value) &&
                                          g.Name.Equals(name, StringComparison.OrdinalIgnoreCase)))

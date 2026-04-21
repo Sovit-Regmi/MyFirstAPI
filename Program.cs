@@ -1,8 +1,12 @@
 using Amazon.SimpleNotificationService;
 using Amazon.SQS;
+using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MyFirstApi;
+using MyFirstApi.Consumers;
+using MyFirstApi.Data;
 using MyFirstApi.Services;
 
 using System.IdentityModel.Tokens.Jwt;
@@ -20,14 +24,37 @@ builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 // configure aws for sqs and sns integration
 
 
-
-// add services for sqs and sns integration
-builder.Services.AddDefaultAWSOptions(builder.Configuration.GetAWSOptions());
-
+// add servies for sqlite database
+builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite("Data Source=app.db"));
 
 
 
+// configure services for mass transit and amaxon sqs and sns integration
+builder.Services.AddMassTransit(x =>
 
+{
+   
+    //register consumers
+
+    x.AddConsumer<PaymentConsumer>();
+    x.AddConsumer<EmailConsumer>();
+
+
+    x.UsingAmazonSqs((context, cfg) =>
+    {
+        cfg.Host("us-east-2", h =>
+        { });
+
+        cfg.ReceiveEndpoint("payment-queue", e =>
+        {
+            e.ConfigureConsumer<PaymentConsumer>(context);
+        });
+        cfg.ReceiveEndpoint("email-queue", e =>
+        {
+            e.ConfigureConsumer<EmailConsumer>(context);
+        });
+    });
+});
 
 string region = "us-east-2"; 
 string userPoolId = "us-east-2_0agldEJ8V";

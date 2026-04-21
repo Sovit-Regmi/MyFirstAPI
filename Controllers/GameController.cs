@@ -28,7 +28,7 @@ namespace MyFirstApi.Controllers
         }
 
         [HttpGet("{id}")]
-        public IActionResult GetGameById(int id)
+        public IActionResult GetGameById(Guid id)
         {
           
             var game = _GameService.GetGameById(id);
@@ -44,13 +44,12 @@ namespace MyFirstApi.Controllers
 
         public IActionResult CreateGame(CreateGameDto dto)
         {
-            var userId = User.Identity.Name;
+            var userId = User.Identity?.Name ?? throw new UnauthorizedException("User must be authenticated to create a game.");
+
+            
             
             var game = _GameService.CreateGame(dto, userId);
-            foreach (var claim in User.Claims)
-            {
-                Console.WriteLine($"{claim.Type} : {claim.Value}");
-            }
+         
             return CreatedAtAction(nameof(GetGameById), new { id = game.Id }, game);
 
     }
@@ -59,7 +58,7 @@ namespace MyFirstApi.Controllers
 
     [HttpDelete("{id}")]
 
-    public IActionResult DeleteGame(int id)
+    public IActionResult DeleteGame(Guid id)
     {
 
         var game = _GameService.GetGameById(id);
@@ -69,7 +68,7 @@ namespace MyFirstApi.Controllers
     }
 
     [HttpPut("{id}")]
-    public IActionResult UpdateGame(int id, UpdateGameDto dto)
+    public IActionResult UpdateGame(Guid id, UpdateGameDto dto)
     {
         var game = _GameService.GetGameById(id);
       
@@ -78,7 +77,7 @@ namespace MyFirstApi.Controllers
     }
 
     [HttpPatch("{id}")]
-    public IActionResult PatchGame(int id, PatchGameDto dto)
+    public IActionResult PatchGame(Guid id, PatchGameDto dto)
     {
         var game = _GameService.GetGameById(id);
       

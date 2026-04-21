@@ -6,7 +6,7 @@ public class GameResponseDto
 {
     public Guid Id { get; set; }
 
-    public  required string Name { get; set; };
+    public  required string Name { get; set; }
     public DateOnly ReleaseDate { get; set; }
     public decimal CostPrice { get; set; }
 

@@ -14,48 +14,51 @@ namespace MyFirstApi.Services
         {
             _validator = validator;
         }
-        private static GameDto MapToDto(Game game)
+        private static GameResponseDto MapToDto(Game game)
         {
-            return new GameDto
+            return new GameResponseDto
             {
                 Id = game.Id,
                 Name = game.Name,
                 ReleaseDate = game.ReleaseDate,
                 CostPrice = game.CostPrice,
-                OwnerId = game.OwnerId
             };
         }
 
-        private static Game GetGameOrThrow(int id)
+        private static Game GetGameOrThrow(Guid id)
         {
             return GameStore.Games.Find(g => g.Id == id) ?? throw new NotFoundException($"Game with Id {id} not found.", "Game", id.ToString());
         }
 
 
 
-        public List<GameDto> GetGames()
+        public List<GameResponseDto> GetGames()
         {
             return GameStore.Games.Select(MapToDto).ToList();
             
         }
 
-        public GameDto GetGameById(int id)
+        public GameResponseDto GetGameById(Guid id)
         {
             var game = GetGameOrThrow(id);
             return MapToDto(game);
         }
 
-        public GameDto CreateGame(CreateGameDto dto, string ownerId)
+        public GameResponseDto CreateGame(CreateGameDto dto, string ownerId)
         {
             _validator.ValidateCreate(dto);
+            if (string.IsNullOrWhiteSpace(ownerId))
+                throw new ForbiddenException("User must be authenticated to create a game.", "Authentication");
 
             var game = new Game
             {
-                Id = GameStore.Games.Count + 1,
+                Id = Guid.NewGuid(), // generates a new unique identifier for the game.
                 Name = dto.Name,
                 ReleaseDate = dto.ReleaseDate,
                 CostPrice = dto.CostPrice,
-                OwnerId = ownerId
+                OwnerId = ownerId,
+                CreatedAt = DateTime.UtcNow, 
+                UpdatedAt = DateTime.UtcNow
             };
             GameStore.Games.Add(game);
             return MapToDto(game);
@@ -64,7 +67,7 @@ namespace MyFirstApi.Services
 
             
 
-        public GameDto UpdateGame(int id, UpdateGameDto dto)
+        public GameResponseDto UpdateGame(Guid id, UpdateGameDto dto)
         {
             var game = GetGameOrThrow(id);
             _validator.ValidateUpdate(dto, game);
@@ -75,7 +78,7 @@ namespace MyFirstApi.Services
             return MapToDto(game);
         }
 
-        public GameDto PatchGame(int id, PatchGameDto dto)
+        public GameResponseDto PatchGame(Guid id, PatchGameDto dto)
         {
             var game = GetGameOrThrow(id);
             _validator.ValidatePatch(dto, game);

@@ -7,14 +7,14 @@ namespace MyFirstApi.Services;
 
   public interface IGameService
     {
-        GameDto GetGameById(int Id);
-        List<GameDto> GetGames();
+        GameResponseDto GetGameById(Guid Id);
+        List<GameResponseDto> GetGames();
 
-        GameDto CreateGame(CreateGameDto game, string ownerId);
+        GameResponseDto CreateGame(CreateGameDto game, string ownerId);
 
-        GameDto UpdateGame(int Id, UpdateGameDto game);
+        GameResponseDto UpdateGame(Guid Id, UpdateGameDto game);
 
-        GameDto PatchGame(int Id, PatchGameDto game);
+        GameResponseDto PatchGame(Guid Id, PatchGameDto game);
 
 
     }
