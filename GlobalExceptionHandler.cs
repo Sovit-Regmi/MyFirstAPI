@@ -19,7 +19,8 @@ public class GlobalExceptionHandler : IExceptionHandler
 
     public async ValueTask<bool> TryHandleAsync(HttpContext httpContext, Exception exception, CancellationToken cancellationToken)
     {
-        var traceId = Activity.Current?.Id ?? httpContext.TraceIdentifier;
+        var traceId = Activity.Current?.TraceId.ToString()
+              ?? httpContext.TraceIdentifier;
         var tracepath = httpContext.Request.Path;
         var method = httpContext.Request.Method;
         var problemDetails = MapExceptionToProblemDetails(exception, traceId, tracepath, method);
@@ -54,6 +55,9 @@ public class GlobalExceptionHandler : IExceptionHandler
                     "NOT_FOUND" => StatusCodes.Status404NotFound,
                     "FORBIDDEN" => StatusCodes.Status403Forbidden,
                     "CONFLICT" => StatusCodes.Status409Conflict,
+                    "UNAUTHORIZED" => StatusCodes.Status401Unauthorized,
+                    "VALIDATION_ERROR" => StatusCodes.Status400BadRequest,
+                    
                     _ => StatusCodes.Status500InternalServerError
                 },
                 Detail = appEx.Message,

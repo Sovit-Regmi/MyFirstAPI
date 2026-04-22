@@ -7,14 +7,14 @@ using MyFirstApi.Services;
 
 namespace MyFirstApi.Controllers
 {
-    [Route("games")]
+    [Route("api/[controller]")]
     [ApiController]
-    public class GameController : ControllerBase
+    public class GamesController : ControllerBase
     {
         private readonly IGameService _GameService;
 
 
-        public GameController(IGameService gameService)
+        public GamesController(IGameService gameService)
         {
             _GameService = gameService;
         }
@@ -22,16 +22,15 @@ namespace MyFirstApi.Controllers
         
 
         [HttpGet]
-        public IActionResult GetAllGames()
+        public async Task<IActionResult> GetAllGames(CancellationToken cancellationToken)
         {
-            return Ok(_GameService.GetGames());
+            return Ok(await _GameService.GetGamesAsync(cancellationToken));
         }
 
         [HttpGet("{id}")]
-        public IActionResult GetGameById(int id)
+        public async Task<IActionResult> GetGameById(Guid id, CancellationToken cancellationToken)
         {
-          
-            var game = _GameService.GetGameById(id);
+            var game = await _GameService.GetGameByIdAsync(id, cancellationToken);
           
          
             return Ok(game);
@@ -42,47 +41,44 @@ namespace MyFirstApi.Controllers
 
         [HttpPost]
 
-        public IActionResult CreateGame(CreateGameDto dto)
+        public async Task<IActionResult> CreateGame(CreateGameDto dto, CancellationToken cancellationToken)
         {
-            var userId = User.Identity.Name;
+            var userId = User.Identity?.Name ?? throw new UnauthorizedAccessException("User must be authenticated to create a game.");
+
             
-            var game = _GameService.CreateGame(dto, userId);
-            foreach (var claim in User.Claims)
-            {
-                Console.WriteLine($"{claim.Type} : {claim.Value}");
-            }
+            var game = await _GameService.CreateGameAsync(dto, userId, cancellationToken);
+         
             return CreatedAtAction(nameof(GetGameById), new { id = game.Id }, game);
 
     }
 
-    [Authorize(Roles = "Admin")]
-
+    [Authorize]
     [HttpDelete("{id}")]
 
-    public IActionResult DeleteGame(int id)
+    public async Task<IActionResult> DeleteGame(Guid id, CancellationToken cancellationToken)
     {
-
-        var game = _GameService.GetGameById(id);
+        var userId = User.Identity?.Name;
+        var isAdmin = User.IsInRole("Admin");
+        await _GameService.DeleteGameAsync(id, isAdmin, userId, cancellationToken);
       
-        GameStore.Games.RemoveAll(g => g.Id == id);
         return NoContent();
     }
 
     [HttpPut("{id}")]
-    public IActionResult UpdateGame(int id, UpdateGameDto dto)
+    public async Task<IActionResult> UpdateGame(Guid id, UpdateGameDto dto)
     {
-        var game = _GameService.GetGameById(id);
+        var cancellationToken = HttpContext.RequestAborted;
       
-        var updatedGame = _GameService.UpdateGame(id, dto);
+        var updatedGame = await _GameService.UpdateGameAsync(id, dto, cancellationToken);
         return Ok(updatedGame);
     }
 
     [HttpPatch("{id}")]
-    public IActionResult PatchGame(int id, PatchGameDto dto)
+    public async Task<IActionResult> PatchGame(Guid id, PatchGameDto dto)
     {
-        var game = _GameService.GetGameById(id);
+        var cancellationToken = HttpContext.RequestAborted;
       
-        var patchedGame = _GameService.PatchGame(id, dto);
+        var patchedGame = await _GameService.PatchGameAsync(id, dto, cancellationToken);
         return Ok(patchedGame);
     }
 }}

@@ -75,17 +75,8 @@ public class ConflictException : ApplicationException
 public class ValidationException : ApplicationException
 {
    
-    private Dictionary <string, List<string>> Errors { get; }
-    public ValidationException(string message, string fieldname,string error, Exception? innerException = null) 
-        : base(message, "VALIDATION_ERROR", innerException)
-    {
-        Errors = new Dictionary<string, List<string>>
-        {
-            { fieldname, new List<string>{ error } }
-        };
-        
-        AdditionalData.Add(nameof(Errors), Errors);
-    }
+    public Dictionary <string, List<string>> Errors { get; }
+  
 
     public ValidationException(string message, Dictionary<string, List<string>> errors, Exception? innerException = null) 
         : base(message, "VALIDATION_ERROR", innerException)
@@ -95,4 +86,12 @@ public class ValidationException : ApplicationException
     }
 }
 
+//unauthorized exception for authentication failures
+public class UnauthorizedException : ApplicationException
+{
+    public UnauthorizedException(string message,  Exception? innerException = null) 
+        : base(message, "UNAUTHORIZED", innerException)
+    {
+    }
+}
 
