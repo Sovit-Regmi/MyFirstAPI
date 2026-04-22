@@ -7,11 +7,15 @@ namespace MyFirstApi;
 
 public class OrderCreatedEvent
 {
-    public Guid OrderId { get; set; }
-    public Guid GameId { get; set; }
-    public required string GameName { get; set; }
-    public int Quantity { get; set; }
-    public decimal Price { get; set; }
-    public Guid UserId { get; set; }
-    public DateTime CreatedAt { get; set; }
+    public Guid OrderId { get; init; }
+    public Guid GameId { get; init; }
+    public required string GameName { get; init; }
+    public int Quantity { get; init; }
+    public decimal Price { get; init; }
+    public required string UserId { get; init; }
+    public DateTime CreatedAt { get; init; }
+    
+    public  int Version { get; init; } = 1;
+
+    public required string CorrelationId { get; init; }
 }

@@ -1,49 +1,52 @@
+using Amazon.SimpleEmailV2;
 using Amazon.SimpleNotificationService;
 using Amazon.SQS;
 using MassTransit;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.Data.Sqlite; // <-- ADDED: Required for SqliteConnection
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using MyFirstApi;
 using MyFirstApi.Consumers;
 using MyFirstApi.Data;
 using MyFirstApi.Services;
-
 using System.IdentityModel.Tokens.Jwt;
+
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-// Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi();
 builder.Services.AddControllers();
 builder.Services.AddScoped<IGameService, GameService>();
-builder.Services.AddScoped<IGameValidator, GameValidator>();
+builder.Services.AddScoped<IOrderService, OrderService>();
 builder.Services.AddProblemDetails();
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
-// configure aws for sqs and sns integration
+
+//add email service
+builder.Services.AddTransient<IEmailService, SesEmailService>();
+
+builder.Services.AddAWSService<IAmazonSimpleEmailServiceV2>();
 
 
-// add servies for sqlite database
-builder.Services.AddDbContext<AppDbContext>(options => options.UseSqlite("Data Source=app.db"));
 
+// --- SQLITE IN-MEMORY SETUP ---
 
+// 2. Register the DbContext to use this specific open connection.
+builder.Services.AddDbContext<AppDbContext>(options =>
+    options.UseSqlite("Data Source=temp.db"));
+// ------------------------------
 
 // configure services for mass transit and amaxon sqs and sns integration
 builder.Services.AddMassTransit(x =>
-
 {
-   
     //register consumers
-
     x.AddConsumer<PaymentConsumer>();
     x.AddConsumer<EmailConsumer>();
 
-
     x.UsingAmazonSqs((context, cfg) =>
     {
-        cfg.Host("us-east-2", h =>
-        { });
+        cfg.Host("us-east-2", h => { });
 
         cfg.ReceiveEndpoint("payment-queue", e =>
         {
@@ -77,14 +80,20 @@ builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
 
 builder.Services.AddAuthorization();
 
-
-
-
 // This prevents the mapping of "sub" to the long XML schema URL
 JwtSecurityTokenHandler.DefaultInboundClaimTypeMap.Clear();
 
 
 var app = builder.Build();
+
+// --- CREATE TABLES IN RAM ---
+// 3. Ensure the tables are physically created in memory as soon as the app starts.
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+    dbContext.Database.EnsureCreated();
+}
+// ----------------------------
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
@@ -97,12 +106,7 @@ app.UseStatusCodePages();
 app.UseAuthentication();   
 app.UseAuthorization();
 
-
 // app.UseHttpsRedirection();
-
-
-
 
 app.MapControllers();
 app.Run();
-

@@ -1,6 +1,9 @@
 using System;
+using Microsoft.EntityFrameworkCore;
+using MyFirstApi.Data;
 using MyFirstApi.Dtos;
 using MyFirstApi.Models;
+
 
 namespace MyFirstApi.Services
 {
@@ -8,11 +11,11 @@ namespace MyFirstApi.Services
 
     public class GameService : IGameService
     {
-        private readonly IGameValidator _validator;
+        private readonly AppDbContext _dbContext;
 
-        public GameService(IGameValidator validator)
+        public GameService(AppDbContext dbContext)
         {
-            _validator = validator;
+            _dbContext = dbContext;
         }
         private static GameResponseDto MapToDto(Game game)
         {
@@ -25,77 +28,82 @@ namespace MyFirstApi.Services
             };
         }
 
-        private static Game GetGameOrThrow(Guid id)
+        private  async Task<Game> GetGameOrThrowAsync(Guid id,CancellationToken cancellationToken)
         {
-            return GameStore.Games.Find(g => g.Id == id) ?? throw new NotFoundException($"Game with Id {id} not found.", "Game", id.ToString());
+            return await _dbContext.Games.FindAsync([id], cancellationToken) ?? throw new NotFoundException($"Game with Id {id} not found.", "Game", id.ToString());
         }
 
 
 
-        public List<GameResponseDto> GetGames()
+        public async Task<List<GameResponseDto>> GetGamesAsync(CancellationToken cancellationToken)
         {
-            return GameStore.Games.Select(MapToDto).ToList();
-            
+            var games = await _dbContext.Games.AsNoTracking().ToListAsync(cancellationToken);
+            return games.Select(MapToDto).ToList();
         }
 
-        public GameResponseDto GetGameById(Guid id)
+        public async Task<GameResponseDto> GetGameByIdAsync(Guid id, CancellationToken cancellationToken)
         {
-            var game = GetGameOrThrow(id);
+            var game = await GetGameOrThrowAsync(id, cancellationToken);
             return MapToDto(game);
         }
 
-        public GameResponseDto CreateGame(CreateGameDto dto, string ownerId)
+        public async Task<GameResponseDto> CreateGameAsync(CreateGameDto dto, string ownerId, CancellationToken cancellationToken)
         {
-            _validator.ValidateCreate(dto);
-            if (string.IsNullOrWhiteSpace(ownerId))
-                throw new ForbiddenException("User must be authenticated to create a game.", "Authentication");
-
-            var game = new Game
-            {
-                Id = Guid.NewGuid(), // generates a new unique identifier for the game.
-                Name = dto.Name,
-                ReleaseDate = dto.ReleaseDate,
-                CostPrice = dto.CostPrice,
-                OwnerId = ownerId,
-                CreatedAt = DateTime.UtcNow, 
-                UpdatedAt = DateTime.UtcNow
-            };
-            GameStore.Games.Add(game);
+            var game = new Game(dto.Name, dto.ReleaseDate, dto.CostPrice, ownerId);
+            await _dbContext.Games.AddAsync(game, cancellationToken);
+            await _dbContext.SaveChangesAsync(cancellationToken);
             return MapToDto(game);
         }
         
 
             
 
-        public GameResponseDto UpdateGame(Guid id, UpdateGameDto dto)
+        public async Task<GameResponseDto> UpdateGameAsync(Guid id, UpdateGameDto dto, CancellationToken cancellationToken)
         {
-            var game = GetGameOrThrow(id);
-            _validator.ValidateUpdate(dto, game);
-            game.Name = dto.Name;
-            game.ReleaseDate = dto.ReleaseDate;
-            game.CostPrice = dto.CostPrice;
+            var game = await GetGameOrThrowAsync(id, cancellationToken);
+            game.UpdateName(dto.Name);
+            game.UpdateReleaseDate(dto.ReleaseDate);
+            game.UpdatePricing(dto.CostPrice);
+            
+            await _dbContext.SaveChangesAsync(cancellationToken);
 
             return MapToDto(game);
         }
 
-        public GameResponseDto PatchGame(Guid id, PatchGameDto dto)
+        public async Task<GameResponseDto> PatchGameAsync(Guid id, PatchGameDto dto, CancellationToken cancellationToken)
         {
-            var game = GetGameOrThrow(id);
-            _validator.ValidatePatch(dto, game);
+            var game = await GetGameOrThrowAsync(id, cancellationToken);
             if (dto.Name != null)
             {
-                game.Name = dto.Name;
+                game.UpdateName(dto.Name);
             }
-            if (dto.ReleaseDate != null)
-            {
-                game.ReleaseDate = dto.ReleaseDate.Value;
+            if (dto.ReleaseDate.HasValue)            {
+                game.UpdateReleaseDate(dto.ReleaseDate.Value);
             }
-            if (dto.CostPrice != null)
-            {
-                game.CostPrice = dto.CostPrice.Value;
+            if (dto.CostPrice.HasValue)            {
+                game.UpdatePricing(dto.CostPrice.Value);
             }
+            await _dbContext.SaveChangesAsync(cancellationToken);
 
             return MapToDto(game);
+        }
+
+        public async Task DeleteGameAsync(Guid id, bool isAdmin, string userId, CancellationToken cancellationToken)
+        {
+            
+            var game = await GetGameOrThrowAsync(id, cancellationToken);
+
+            
+            if (!isAdmin && game.OwnerId!= userId)
+            {
+                throw new ForbiddenException(
+            message: "Only the owner or an admin can delete this game.",
+            requiredPermission: "Game_Delete_Permission",
+            userId: userId
+        );
+            }
+            _dbContext.Games.Remove(game);
+            await _dbContext.SaveChangesAsync(cancellationToken);
         }
 
 }

@@ -7,14 +7,16 @@ namespace MyFirstApi.Services;
 
   public interface IGameService
     {
-        GameResponseDto GetGameById(Guid Id);
-        List<GameResponseDto> GetGames();
+        Task<GameResponseDto> GetGameByIdAsync(Guid Id, CancellationToken cancellationToken);
+        Task<List<GameResponseDto>> GetGamesAsync(CancellationToken cancellationToken);
 
-        GameResponseDto CreateGame(CreateGameDto game, string ownerId);
+        Task<GameResponseDto> CreateGameAsync(CreateGameDto game, string ownerId, CancellationToken cancellationToken);
 
-        GameResponseDto UpdateGame(Guid Id, UpdateGameDto game);
+        Task<GameResponseDto> UpdateGameAsync(Guid Id, UpdateGameDto game, CancellationToken cancellationToken);
 
-        GameResponseDto PatchGame(Guid Id, PatchGameDto game);
+        Task<GameResponseDto> PatchGameAsync(Guid Id, PatchGameDto game, CancellationToken cancellationToken);
+
+        Task DeleteGameAsync(Guid Id, bool isAdmin, string userId, CancellationToken cancellationToken);
 
 
     }
